@@ -1,0 +1,239 @@
+<!-- templates/dashboard.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1><i class="fas fa-tachometer-alt me-2"></i>Threat Intelligence Dashboard</h1>
+        <p class="text-muted">Real-time monitoring of cyber threats and indicators of compromise</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ indicators|length }}</div>
+                <div class="stat-label">Total Indicators</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">
+                    {% set critical_count = indicators|selectattr('threat_level', 'equalto', 'Critical')|list|length %}
+                    {{ critical_count }}
+                </div>
+                <div class="stat-label">Critical Threats</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">
+                    {% set high_count = indicators|selectattr('threat_level', 'equalto', 'High')|list|length %}
+                    {{ high_count }}
+                </div>
+                <div class="stat-label">High Threats</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">
+                    {% set recent_count = indicators|selectattr('last_seen', '>', datetime.utcnow() - timedelta(hours=24))|list|length %}
+                    {{ recent_count }}
+                </div>
+                <div class="stat-label">New (24h)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line me-2"></i>Threat Level Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatLevelChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-network-wired me-2"></i>Indicator Types</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="indicatorTypeChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-bug me-2"></i>Recent Indicators</h5>
+                <a href="{{ url_for('indicators_page') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_indicators %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Value</th>
+                                <th>Threat Level</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for indicator in recent_indicators %}
+                            <tr>
+                                <td>
+                                    <span class="badge indicator-{{ indicator.indicator_type|lower }}">
+                                        {{ indicator.indicator_type }}
+                                    </span>
+                                </td>
+                                <td>{{ indicator.value[:30] }}{% if indicator.value|length > 30 %}...{% endif %}</td>
+                                <td>
+                                    <span class="badge threat-{{ indicator.threat_level|lower }}">
+                                        {{ indicator.threat_level }}
+                                    </span>
+                                </td>
+                                <td>{{ indicator.last_seen.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-info-circle fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No recent indicators found</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history me-2"></i>Recent Lookups</h5>
+                <a href="{{ url_for('lookup') }}" class="btn btn-sm btn-outline-primary">New Lookup</a>
+            </div>
+            <div class="card-body">
+                {% if recent_lookups %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Query</th>
+                                <th>Type</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lookup in recent_lookups %}
+                            <tr>
+                                <td>{{ lookup.query[:20] }}{% if lookup.query|length > 20 %}...{% endif %}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ lookup.query_type }}</span>
+                                </td>
+                                <td>{{ lookup.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No recent lookups</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Threat Level Distribution Chart
+    const threatLevelCtx = document.getElementById('threatLevelChart').getContext('2d');
+    const threatLevelChart = new Chart(threatLevelCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Critical', 'High', 'Medium', 'Low'],
+            datasets: [{
+                label: 'Number of Indicators',
+                data: [
+                    {{ threat_levels['Critical'] or 0 }},
+                    {{ threat_levels['High'] or 0 }},
+                    {{ threat_levels['Medium'] or 0 }},
+                    {{ threat_levels['Low'] or 0 }}
+                ],
+                backgroundColor: [
+                    '#e63946',
+                    '#f72585',
+                    '#ff9e00',
+                    '#2a9d8f'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // Indicator Type Chart
+    const indicatorTypeCtx = document.getElementById('indicatorTypeChart').getContext('2d');
+    const indicatorTypeChart = new Chart(indicatorTypeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['IP Addresses', 'Domains', 'File Hashes'],
+            datasets: [{
+                data: [
+                    {{ indicator_types['IP'] or 0 }},
+                    {{ indicator_types['Domain'] or 0 }},
+                    {{ indicator_types['Hash'] or 0 }}
+                ],
+                backgroundColor: [
+                    '#4361ee',
+                    '#3a86ff',
+                    '#8338ec'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

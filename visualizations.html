@@ -1,0 +1,172 @@
+<!-- templates/visualizations.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1><i class="fas fa-chart-bar me-2"></i>Threat Visualizations</h1>
+        <p class="text-muted">Interactive charts and graphs of threat intelligence data</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line me-2"></i>Threat Level Trend (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatTrendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-database me-2"></i>Threat Sources</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatSourcesChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-globe me-2"></i>Geolocation Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="geolocationChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Threat Trend Chart
+    const trendCtx = document.getElementById('threatTrendChart').getContext('2d');
+    const trendChart = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: {{ threat_trend.dates|tojson }},
+            datasets: [
+                {
+                    label: 'Critical',
+                    data: {{ threat_trend.critical|tojson }},
+                    borderColor: '#e63946',
+                    backgroundColor: 'rgba(230, 57, 70, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                },
+                {
+                    label: 'High',
+                    data: {{ threat_trend.high|tojson }},
+                    borderColor: '#f72585',
+                    backgroundColor: 'rgba(247, 37, 133, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                },
+                {
+                    label: 'Medium',
+                    data: {{ threat_trend.medium|tojson }},
+                    borderColor: '#ff9e00',
+                    backgroundColor: 'rgba(255, 158, 0, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                },
+                {
+                    label: 'Low',
+                    data: {{ threat_trend.low|tojson }},
+                    borderColor: '#2a9d8f',
+                    backgroundColor: 'rgba(42, 157, 143, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // Threat Sources Chart
+    const sourcesCtx = document.getElementById('threatSourcesChart').getContext('2d');
+    const sourcesChart = new Chart(sourcesCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ sources|tojson }},
+            datasets: [{
+                label: 'Indicators',
+                data: {{ source_counts|tojson }},
+                backgroundColor: [
+                    '#4361ee',
+                    '#3a86ff',
+                    '#8338ec',
+                    '#ff006e',
+                    '#fb5607'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // Geolocation Chart
+    const geoCtx = document.getElementById('geolocationChart').getContext('2d');
+    const geoChart = new Chart(geoCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ countries|tojson }},
+            datasets: [{
+                data: {{ country_counts|tojson }},
+                backgroundColor: [
+                    '#4361ee',
+                    '#3a86ff',
+                    '#8338ec',
+                    '#ff006e',
+                    '#fb5607',
+                    '#ffbe0b',
+                    '#06d6a0',
+                    '#118ab2'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

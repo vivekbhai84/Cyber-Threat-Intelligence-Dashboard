@@ -1,0 +1,175 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cyber Threat Intelligence Dashboard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --danger: #e63946;
+            --dark: #1d3557;
+            --light: #f1faee;
+        }
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+            border: none;
+            margin-bottom: 20px;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #4361ee, #4cc9f0);
+            color: white;
+        }
+        .stat-card .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .stat-card .stat-label {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .threat-critical { background-color: #e63946; color: white; }
+        .threat-high { background-color: #f72585; color: white; }
+        .threat-medium { background-color: #ff9e00; color: white; }
+        .threat-low { background-color: #2a9d8f; color: white; }
+        .indicator-ip { background-color: #4361ee; color: white; }
+        .indicator-domain { background-color: #3a86ff; color: white; }
+        .indicator-hash { background-color: #8338ec; color: white; }
+        .sidebar {
+            background-color: #1d3557;
+            color: white;
+            min-height: 100vh;
+        }
+        .sidebar a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            padding: 10px 15px;
+            display: block;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .content {
+            padding: 20px;
+        }
+        .tag {
+            display: inline-block;
+            background-color: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin: 2px;
+        }
+        footer {
+            background: #1d3557;
+            color: #a8dadc;
+            padding: 20px 0;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-shield-alt me-2"></i>Cyber Threat Intelligence
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('indicators_page') }}">Indicators</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('lookup') }}">Lookup</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('visualizations') }}">Visualizations</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar p-3">
+                <h5 class="mt-3"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h5>
+                <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">
+                    <i class="fas fa-home me-2"></i>Overview
+                </a>
+                <a href="{{ url_for('indicators_page') }}" class="{% if request.endpoint == 'indicators_page' %}active{% endif %}">
+                    <i class="fas fa-bug me-2"></i>Indicators
+                </a>
+                <a href="{{ url_for('lookup') }}" class="{% if request.endpoint == 'lookup' %}active{% endif %}">
+                    <i class="fas fa-search me-2"></i>Lookup
+                </a>
+                <a href="{{ url_for('visualizations') }}" class="{% if request.endpoint == 'visualizations' %}active{% endif %}">
+                    <i class="fas fa-chart-bar me-2"></i>Visualizations
+                </a>
+                <a href="{{ url_for('export_data') }}">
+                    <i class="fas fa-download me-2"></i>Export Data
+                </a>
+                
+                <h5 class="mt-4"><i class="fas fa-database me-2"></i>Threat Feeds</h5>
+                {% for feed in threat_feeds %}
+                <a href="#" class="small">
+                    <i class="fas fa-rss me-2"></i>{{ feed.name }}
+                    <span class="badge bg-primary float-end">{{ feed.threat_count }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            
+            <div class="col-md-10 content">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <footer class="mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-shield-alt me-2"></i>Cyber Threat Intelligence Dashboard</h5>
+                    <p class="text-muted">Real-time monitoring and analysis of cyber threats</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-1">&copy; 2023 Cyber Threat Intelligence Dashboard</p>
+                    <p class="text-muted small">For security research and educational purposes</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

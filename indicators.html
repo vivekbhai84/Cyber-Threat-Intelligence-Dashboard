@@ -1,0 +1,103 @@
+<!-- templates/indicators.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1><i class="fas fa-bug me-2"></i>Indicators of Compromise</h1>
+        <p class="text-muted">Browse and search threat indicators</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Indicator Type</label>
+                <select name="type" class="form-select">
+                    <option value="all" {% if indicator_type == 'all' %}selected{% endif %}>All Types</option>
+                    <option value="IP" {% if indicator_type == 'IP' %}selected{% endif %}>IP Addresses</option>
+                    <option value="Domain" {% if indicator_type == 'Domain' %}selected{% endif %}>Domains</option>
+                    <option value="Hash" {% if indicator_type == 'Hash' %}selected{% endif %}>File Hashes</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Threat Level</label>
+                <select name="level" class="form-select">
+                    <option value="all" {% if threat_level == 'all' %}selected{% endif %}>All Levels</option>
+                    <option value="Critical" {% if threat_level == 'Critical' %}selected{% endif %}>Critical</option>
+                    <option value="High" {% if threat_level == 'High' %}selected{% endif %}>High</option>
+                    <option value="Medium" {% if threat_level == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="Low" {% if threat_level == 'Low' %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <div class="input-group">
+                    <input type="text" name="search" class="form-control" placeholder="Search indicators..." value="{{ search_query }}">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5><i class="fas fa-list me-2"></i>All Indicators</h5>
+        <span class="badge bg-primary">{{ indicators|length }} indicators</span>
+    </div>
+    <div class="card-body">
+        {% if indicators %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Value</th>
+                        <th>Threat Level</th>
+                        <th>Tags</th>
+                        <th>Source</th>
+                        <th>Last Seen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for indicator in indicators %}
+                    <tr>
+                        <td>
+                            <span class="badge indicator-{{ indicator.indicator_type|lower }}">
+                                {{ indicator.indicator_type }}
+                            </span>
+                        </td>
+                        <td>
+                            <code>{{ indicator.value }}</code>
+                        </td>
+                        <td>
+                            <span class="badge threat-{{ indicator.threat_level|lower }}">
+                                {{ indicator.threat_level }}
+                            </span>
+                        </td>
+                        <td>
+                            {% for tag in indicator.tags|from_json %}
+                            <span class="tag">{{ tag }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>{{ indicator.source_feed }}</td>
+                        <td>{{ indicator.last_seen.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-bug fa-3x text-muted mb-3"></i>
+            <h4>No indicators found</h4>
+            <p class="text-muted">Try adjusting your filters or search terms</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
